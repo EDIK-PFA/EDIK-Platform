@@ -1,0 +1,20 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: document-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/edik}
+    username: ${POSTGRES_USER:edik}
+    password: ${POSTGRES_PASSWORD:change_me}
+  jpa:
+    hibernate.ddl-auto: validate   # schema owned by infra/postgres/init.sql
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    username: ${RABBITMQ_DEFAULT_USER:edik}
+    password: ${RABBITMQ_DEFAULT_PASS:change_me}
+  servlet.multipart.max-file-size: 50MB
+edik:
+  storage-dir: ${STORAGE_DIR:./storage/pdfs}
+management:
+  endpoints.web.exposure.include: health
