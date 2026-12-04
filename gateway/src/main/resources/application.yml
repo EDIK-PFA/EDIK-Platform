@@ -1,0 +1,27 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "http://localhost:5173"
+                allowedMethods: "*"
+                allowedHeaders: "*"
+          routes:
+            - id: documents
+              uri: ${DOCUMENT_URL:http://localhost:8081}
+              predicates: [ Path=/api/documents/** ]
+            - id: search
+              uri: ${SEARCH_URL:http://localhost:8082}
+              predicates: [ Path=/api/search/** ]
+            - id: chat
+              uri: ${AI_URL:http://localhost:8000}
+              predicates: [ Path=/api/chat/** ]
+management:
+  endpoints.web.exposure.include: health

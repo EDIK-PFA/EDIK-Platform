@@ -1,0 +1,80 @@
+# Dev stack. Infra first; app services are added as they are implemented.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  document-service:
+    build: ./document-service
+    env_file: .env
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      RABBIT_HOST: rabbitmq
+      STORAGE_DIR: /data/pdfs
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    volumes: ["pdfs:/data/pdfs"]
+    ports: ["8081:8081"]
+
+  search-service:
+    build: ./search-service
+    ports: ["8082:8082"]
+
+  ai-service:
+    build: ./ai-service
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["8000:8000"]
+
+  worker:
+    build: ./worker
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      RABBIT_HOST: rabbitmq
+      STORAGE_DIR: /data/pdfs
+    depends_on:
+      postgres: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+    volumes: ["pdfs:/data/pdfs"]
+
+  gateway:
+    build: ./gateway
+    environment:
+      DOCUMENT_URL: http://document-service:8081
+      SEARCH_URL: http://search-service:8082
+      AI_URL: http://ai-service:8000
+    depends_on: [document-service, search-service, ai-service]
+    ports: ["8080:8080"]
+
+  # frontend runs locally during dev: cd frontend && npm run dev (port 5173)
+
+volumes:
+  pgdata:
+  pdfs:
