@@ -32,6 +32,13 @@ jobs:
           python-version: "3.12"
       - name: Syntax check
         run: python -m compileall -q ai-service/app worker/app
+      - name: Worker unit tests
+        working-directory: worker
+        run: |
+          if [ -d tests ]; then
+            pip install -q -r requirements-test.txt
+            pytest -q
+          fi
 
   frontend:
     runs-on: ubuntu-latest
