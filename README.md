@@ -15,16 +15,31 @@ Architecture en 7 couches (cf. cahier des charges). MVP : React → Spring Cloud
 | `infra/` | Schéma PostgreSQL/pgvector | 5432 |
 | `docs/` | Plan du rapport + UML | — |
 
-Routes Gateway : `/api/documents/**`, `/api/search/**`, `/api/chat/**`.
+## Routes de la Gateway (port 8080)
+| Route | Service cible |
+|---|---|
+| `/api/documents/**` | document-service |
+| `/api/search/**` | search-service |
+| `/api/chat/**` | ai-service |
+| `/api/health/documents`, `/api/health/search`, `/api/health/ai` | santé de chaque service |
+| `/actuator/health` | santé de la gateway |
+
+CORS : seule l'origine du frontend est autorisée (`CORS_ORIGINS`, par défaut `http://localhost:5173`).
 
 ## Démarrage
 ```bash
 cp .env.example .env      # puis changer les mots de passe
 docker compose up -d postgres rabbitmq   # infra seule
-docker compose up --build                # tout (les services sont des squelettes)
+docker compose up -d --build             # tout
 cd frontend && npm install && npm run dev
 ```
 RabbitMQ UI : http://localhost:15672
+
+## Vérifier que tout communique
+```bash
+./scripts/check-services.sh
+```
+Le script interroge la santé de chaque service **via la Gateway**, puis publie un message de test dans la file `document.uploaded` et vérifie que le worker l'a bien consommé. Il se termine avec un code non nul si un contrôle échoue.
 
 ## Règles d'architecture
 1. Le frontend n'accède jamais directement à la base ni au broker.

@@ -9,19 +9,35 @@ spring:
         webflux:
           globalcors:
             cors-configurations:
-              '[/**]':
-                allowedOrigins: "http://localhost:5173"
-                allowedMethods: "*"
+              '[/api/**]':
+                allowedOrigins: ${CORS_ORIGINS:http://localhost:5173}
+                allowedMethods: [GET, POST, PUT, DELETE, OPTIONS]
                 allowedHeaders: "*"
+                maxAge: 3600
           routes:
+            # Business routes: the browser only ever talks to the gateway (rule 1).
             - id: documents
               uri: ${DOCUMENT_URL:http://localhost:8081}
-              predicates: [ Path=/api/documents/** ]
+              predicates: [ "Path=/api/documents,/api/documents/**" ]
             - id: search
               uri: ${SEARCH_URL:http://localhost:8082}
-              predicates: [ Path=/api/search/** ]
+              predicates: [ "Path=/api/search,/api/search/**" ]
             - id: chat
               uri: ${AI_URL:http://localhost:8000}
-              predicates: [ Path=/api/chat/** ]
+              predicates: [ "Path=/api/chat,/api/chat/**" ]
+
+            # Health routes: check each service through the gateway (T8).
+            - id: documents-health
+              uri: ${DOCUMENT_URL:http://localhost:8081}
+              predicates: [ Path=/api/health/documents ]
+              filters: [ SetPath=/actuator/health ]
+            - id: search-health
+              uri: ${SEARCH_URL:http://localhost:8082}
+              predicates: [ Path=/api/health/search ]
+              filters: [ SetPath=/actuator/health ]
+            - id: ai-health
+              uri: ${AI_URL:http://localhost:8000}
+              predicates: [ Path=/api/health/ai ]
+              filters: [ SetPath=/health ]
 management:
   endpoints.web.exposure.include: health
