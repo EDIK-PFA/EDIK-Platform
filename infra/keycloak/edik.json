@@ -1,0 +1,21 @@
+{
+  "realm": "edik",
+  "enabled": true,
+  "registrationAllowed": true,
+  "sslRequired": "none",
+  "clients": [{
+    "clientId": "edik-web",
+    "publicClient": true,
+    "standardFlowEnabled": true,
+    "directAccessGrantsEnabled": false,
+    "redirectUris": ["http://localhost:5173/*"],
+    "webOrigins": ["http://localhost:5173"],
+    "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "+"},
+    "protocolMappers": [{
+      "name": "edik-api",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "config": {"included.custom.audience": "edik-api", "access.token.claim": "true"}
+    }]
+  }]
+}

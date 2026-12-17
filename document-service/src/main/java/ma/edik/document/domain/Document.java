@@ -8,6 +8,8 @@ import java.util.UUID;
 @Table(name = "documents")
 public class Document {
     @Id @GeneratedValue private UUID id;
+    private String ownerId;
+    public void setOwnerId(String id) { ownerId = id; }
     private String title;
     private String filePath;
     private long size;
@@ -18,6 +20,7 @@ public class Document {
     public UUID getId() { return id; }
     public String getTitle() { return title; }
     public void setTitle(String t) { this.title = t; }
+    @com.fasterxml.jackson.annotation.JsonIgnore
     public String getFilePath() { return filePath; }
     public void setFilePath(String p) { this.filePath = p; }
     public long getSize() { return size; }
