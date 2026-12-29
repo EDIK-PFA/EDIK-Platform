@@ -61,7 +61,7 @@ sequenceDiagram
     A->>A: Calculer le vecteur de la question avec le même MiniLM
     A->>P: Filtrer par propriétaire et statut READY, puis classer par similarité cosinus
     P-->>A: Meilleurs passages avec titre, page et score
-    A->>A: Écarter les scores inférieurs à 0,25
+    A->>A: Écarter les scores inférieurs à 0,35
     alt Aucun passage retenu
         A-->>G: insufficient_evidence = true
     else Clé LLM configurée
@@ -81,7 +81,7 @@ Exemple de requête sur `POST /api/chat` avec un jeton Bearer Keycloak
 {"question":"Quel est le rôle de RabbitMQ ?", "top_k":5}
 ```
 
-La recherche utilise 5 passages par défaut, entre 1 et 10. Le seuil de 0,25 est expérimental. Le vecteur de la question sert uniquement à la recherche.
+La recherche utilise 5 passages par défaut, entre 1 et 10. Le seuil de 0,35 (`MIN_SCORE`) et la qualité de la recherche sont mesurés dans [l'évaluation](ai-service/evaluation/README.md). Le vecteur de la question sert uniquement à la recherche.
 
 ## Démarrage local sous Windows
 

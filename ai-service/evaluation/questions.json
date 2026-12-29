@@ -1,0 +1,242 @@
+[
+ {
+  "id": 1,
+  "type": "directe",
+  "document": "reglement-rh",
+  "page": 1,
+  "question": "Combien de jours de congés payés un salarié acquiert-il par an ?",
+  "evidence": "26 jours ouvrables"
+ },
+ {
+  "id": 2,
+  "type": "directe",
+  "document": "reglement-rh",
+  "page": 3,
+  "question": "Combien de jours de télétravail sont autorisés par semaine ?",
+  "evidence": "2 jours par semaine"
+ },
+ {
+  "id": 3,
+  "type": "directe",
+  "document": "securite-informatique",
+  "page": 1,
+  "question": "Quelle est la longueur minimale d'un mot de passe ?",
+  "evidence": "14 caractères"
+ },
+ {
+  "id": 4,
+  "type": "directe",
+  "document": "securite-informatique",
+  "page": 2,
+  "question": "À quelle heure les données de production sont-elles sauvegardées ?",
+  "evidence": "chaque nuit à 2 heures"
+ },
+ {
+  "id": 5,
+  "type": "directe",
+  "document": "guide-achats",
+  "page": 2,
+  "question": "Sous quel délai les factures des fournisseurs sont-elles réglées ?",
+  "evidence": "60 jours"
+ },
+ {
+  "id": 6,
+  "type": "directe",
+  "document": "guide-achats",
+  "page": 3,
+  "question": "Quel est le plafond de remboursement d'une nuit d'hôtel ?",
+  "evidence": "900 dirhams"
+ },
+ {
+  "id": 7,
+  "type": "directe",
+  "document": "manuel-support",
+  "page": 1,
+  "question": "Quels sont les horaires du support le samedi ?",
+  "evidence": "samedi de 9 heures à 13 heures"
+ },
+ {
+  "id": 8,
+  "type": "directe",
+  "document": "manuel-support",
+  "page": 4,
+  "question": "Quel est l'objectif de la note moyenne de satisfaction ?",
+  "evidence": "4,2 sur 5"
+ },
+ {
+  "id": 9,
+  "type": "reformulée",
+  "document": "reglement-rh",
+  "page": 1,
+  "question": "Que deviennent mes vacances si je ne les prends pas avant la fin de l'année ?",
+  "evidence": "reportés jusqu'au 31 mars"
+ },
+ {
+  "id": 10,
+  "type": "reformulée",
+  "document": "reglement-rh",
+  "page": 2,
+  "question": "Suis-je encore payé si je suis malade pendant deux semaines ?",
+  "evidence": "maintenu à 100 %"
+ },
+ {
+  "id": 11,
+  "type": "reformulée",
+  "document": "reglement-rh",
+  "page": 4,
+  "question": "Dois-je rembourser mon diplôme si je démissionne juste après ?",
+  "evidence": "remboursé au prorata"
+ },
+ {
+  "id": 12,
+  "type": "reformulée",
+  "document": "securite-informatique",
+  "page": 3,
+  "question": "Mon ordinateur a l'air piraté, que dois-je faire ?",
+  "evidence": "débrancher du réseau"
+ },
+ {
+  "id": 13,
+  "type": "reformulée",
+  "document": "securite-informatique",
+  "page": 4,
+  "question": "Puis-je copier un contrat sensible dans ChatGPT ?",
+  "evidence": "assistant d'intelligence artificielle"
+ },
+ {
+  "id": 14,
+  "type": "reformulée",
+  "document": "guide-achats",
+  "page": 1,
+  "question": "Qui doit donner son accord pour acheter du matériel à 30 000 dirhams ?",
+  "evidence": "directeur financier"
+ },
+ {
+  "id": 15,
+  "type": "reformulée",
+  "document": "guide-achats",
+  "page": 4,
+  "question": "Ai-je droit à un siège plus confortable sur un long vol ?",
+  "evidence": "plus de 7 heures"
+ },
+ {
+  "id": 16,
+  "type": "reformulée",
+  "document": "guide-achats",
+  "page": 2,
+  "question": "Comment éviter une arnaque quand un prestataire change de RIB ?",
+  "evidence": "appel téléphonique au numéro déjà connu"
+ },
+ {
+  "id": 17,
+  "type": "reformulée",
+  "document": "manuel-support",
+  "page": 3,
+  "question": "Le service est tombé en panne toute la journée, puis-je obtenir une compensation ?",
+  "evidence": "avoir égal à 15 %"
+ },
+ {
+  "id": 18,
+  "type": "reformulée",
+  "document": "manuel-support",
+  "page": 2,
+  "question": "En combien de temps répondez-vous quand plus rien ne marche ?",
+  "evidence": "30 minutes"
+ },
+ {
+  "id": 19,
+  "type": "code ou sigle",
+  "document": "securite-informatique",
+  "page": 2,
+  "question": "À quoi correspond le document PCA-07 ?",
+  "evidence": "PCA-07"
+ },
+ {
+  "id": 20,
+  "type": "code ou sigle",
+  "document": "securite-informatique",
+  "page": 2,
+  "question": "Quelle est la valeur du RPO ?",
+  "evidence": "24 heures"
+ },
+ {
+  "id": 21,
+  "type": "code ou sigle",
+  "document": "securite-informatique",
+  "page": 4,
+  "question": "Que décrit la procédure SEC-112 ?",
+  "evidence": "SEC-112"
+ },
+ {
+  "id": 22,
+  "type": "code ou sigle",
+  "document": "guide-achats",
+  "page": 1,
+  "question": "À quoi sert le formulaire ACH-23 ?",
+  "evidence": "ACH-23"
+ },
+ {
+  "id": 23,
+  "type": "code ou sigle",
+  "document": "manuel-support",
+  "page": 4,
+  "question": "Que signifie l'erreur ERR-5031 ?",
+  "evidence": "ERR-5031"
+ },
+ {
+  "id": 24,
+  "type": "code ou sigle",
+  "document": "manuel-support",
+  "page": 2,
+  "question": "Quel est le délai de résolution d'un ticket P2 ?",
+  "evidence": "1 jour ouvré"
+ },
+ {
+  "id": 25,
+  "type": "sans réponse",
+  "document": null,
+  "page": null,
+  "question": "Quelle est la capitale de l'Australie ?",
+  "evidence": null
+ },
+ {
+  "id": 26,
+  "type": "sans réponse",
+  "document": null,
+  "page": null,
+  "question": "Donne-moi une recette de tajine au poulet.",
+  "evidence": null
+ },
+ {
+  "id": 27,
+  "type": "sans réponse",
+  "document": null,
+  "page": null,
+  "question": "Qui a remporté la Coupe du monde de football en 1998 ?",
+  "evidence": null
+ },
+ {
+  "id": 28,
+  "type": "sans réponse",
+  "document": null,
+  "page": null,
+  "question": "Quel est le salaire du directeur général ?",
+  "evidence": null
+ },
+ {
+  "id": 29,
+  "type": "sans réponse",
+  "document": null,
+  "page": null,
+  "question": "Quelle mutuelle santé est proposée aux salariés ?",
+  "evidence": null
+ },
+ {
+  "id": 30,
+  "type": "sans réponse",
+  "document": null,
+  "page": null,
+  "question": "Quel est le numéro de téléphone du médiateur ?",
+  "evidence": null
+ }
+]
