@@ -1,4 +1,4 @@
-# Dev stack. Infra first; app services are added as they are implemented.
+# Whole stack: cp .env.example .env, then docker compose up --build
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -6,7 +6,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${POSTGRES_PORT:-5432}:5432"]
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -37,11 +37,19 @@ services:
       postgres: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
     volumes: ["pdfs:/data/pdfs"]
-
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
+      interval: 5s
+      start_period: 60s
+      retries: 10
 
   search-service:
     build: ./search-service
-
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      start_period: 60s
+      retries: 10
 
   ai-service:
     build: ./ai-service
@@ -51,10 +59,16 @@ services:
       DB_HOST: postgres
       RABBIT_HOST: rabbitmq
       STORAGE_DIR: /data/pdfs
+      FASTEMBED_CACHE_PATH: /models
     depends_on:
       postgres: {condition: service_healthy}
       rabbitmq: {condition: service_healthy}
-    volumes: ["pdfs:/data/pdfs:ro"]
+    volumes: ["pdfs:/data/pdfs:ro", "models:/models"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health').raise_for_status()"]
+      interval: 5s
+      start_period: 60s
+      retries: 10
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.3.3
@@ -65,6 +79,12 @@ services:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
       - kcdata:/opt/keycloak/data
     ports: ["127.0.0.1:9090:8080"]
+    healthcheck:
+      # The image has no curl: ask for the realm with bash
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /realms/edik HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200 '"]
+      interval: 5s
+      start_period: 90s
+      retries: 10
 
   gateway:
     build: ./gateway
@@ -73,12 +93,30 @@ services:
       DOCUMENT_URL: http://document-service:8081
       SEARCH_URL: http://search-service:8082
       AI_URL: http://ai-service:8000
-    depends_on: [document-service, search-service, ai-service]
-    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      document-service: {condition: service_healthy}
+      search-service: {condition: service_healthy}
+      ai-service: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    ports: ["127.0.0.1:${GATEWAY_PORT:-8080}:8080"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      start_period: 60s
+      retries: 10
 
-  # frontend runs locally during dev: cd frontend && npm run dev (port 5173)
+  frontend:
+    build: ./frontend
+    depends_on:
+      gateway: {condition: service_healthy}
+    ports: ["127.0.0.1:5173:80"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      retries: 10
 
 volumes:
   kcdata:
+  models:
   pgdata:
   pdfs:
