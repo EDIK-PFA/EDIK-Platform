@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>EDIK — Documentation et plan de réalisation</title>
+<style>
+@page { size: A4; margin: 16mm 14mm; }
+body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color:#1b2430; font-size:10.5pt; line-height:1.45; }
+h1 { font-size:24pt; color:#0b3a73; margin:0 0 4px; }
+h2 { font-size:15pt; color:#0b3a73; border-bottom:2px solid #0b3a73; padding-bottom:3px; margin-top:26px; break-after:avoid; }
+h3 { font-size:11.5pt; color:#1d5fa8; margin:16px 0 4px; break-after:avoid; }
+.sub { color:#566; margin-bottom:14px; }
+table { border-collapse:collapse; width:100%; margin:8px 0; font-size:9.5pt; break-inside:avoid; }
+th,td { border:1px solid #c5cfdc; padding:4px 7px; text-align:left; vertical-align:top; }
+th { background:#e8f0fa; }
+.fig { break-inside:avoid; text-align:center; margin:10px 0 4px; }
+.cap { font-size:9pt; color:#566; text-align:center; margin-bottom:10px; }
+.box { background:#f3f7fc; border-left:4px solid #1d5fa8; padding:6px 10px; margin:8px 0; break-inside:avoid; }
+.mvp { color:#0a7a3d; font-weight:600 } .v2 { color:#b36b00; font-weight:600 }
+.pb { break-before:page; }
+.fig svg { max-width:100%; height:auto; max-height:135mm; }
+code { background:#eef2f7; padding:0 3px; border-radius:3px; font-size:9.5pt; }
+ul { margin:4px 0 4px 18px; padding:0; }
+</style></head><body>
+
+<h1>EDIK</h1>
+<div class="sub"><b>Enterprise Document Intelligence &amp; Knowledge</b> — Documentation technique et plan de réalisation<br>Projet de fin d'année · DSI · Novembre 2026 · Dépôt : github.com/yassinemchereg/EDIK-Platform</div>
+
+<h2>1. Objectif</h2>
+<p>EDIK est un assistant de recherche documentaire fondé sur le <b>RAG</b> (Retrieval-Augmented Generation). Parcours cible du MVP : <b>importer un PDF → l'indexer → poser une question → obtenir une réponse sourcée (document, page)</b>. Une extension analytique (Data Lakehouse Databricks) mesure et améliore la qualité du RAG, sans jamais bloquer le chemin transactionnel.</p>
+
+<h2>2. Ce qu'il faut construire</h2>
+<table>
+<tr><th>Composant</th><th>Technologie</th><th>Port</th><th>Rôle</th><th>Phase</th></tr>
+<tr><td>Frontend</td><td>React + TypeScript (Vite)</td><td>5173</td><td>Import PDF, liste + statuts, chat avec sources</td><td class="mvp">MVP</td></tr>
+<tr><td>API Gateway</td><td>Spring Cloud Gateway</td><td>8080</td><td>Point d'entrée unique, routage, CORS ; JWT en V2</td><td class="mvp">MVP</td></tr>
+<tr><td>Document Service</td><td>Spring Boot</td><td>8081</td><td>Upload, métadonnées, statut, publication d'événements</td><td class="mvp">MVP</td></tr>
+<tr><td>AI Service</td><td>FastAPI (Python)</td><td>8000</td><td>Orchestration RAG : embedding, top-k, prompt, LLM, sources</td><td class="mvp">MVP</td></tr>
+<tr><td>Worker d'indexation</td><td>Python (pika, PyMuPDF)</td><td>—</td><td>Extraction, chunking, embeddings, stockage pgvector</td><td class="mvp">MVP</td></tr>
+<tr><td>Broker</td><td>RabbitMQ</td><td>5672</td><td>Événements document.uploaded / indexed / failed, DLQ</td><td class="mvp">MVP</td></tr>
+<tr><td>Base de données</td><td>PostgreSQL + pgvector</td><td>5432</td><td>Documents, chunks, vecteurs</td><td class="mvp">MVP</td></tr>
+<tr><td>Stockage PDF</td><td>Volume Docker</td><td>—</td><td>Fichiers importés (MinIO en V2)</td><td class="mvp">MVP</td></tr>
+<tr><td>Search Service</td><td>Spring Boot</td><td>8082</td><td>Recherche top-k avec filtrage ACL (en MVP, intégrée à l'AI Service)</td><td class="v2">V2</td></tr>
+<tr><td>Authentification</td><td>Keycloak (JWT)</td><td>—</td><td>Utilisateurs, ACL multi-utilisateurs</td><td class="v2">V2</td></tr>
+<tr><td>Lakehouse</td><td>Databricks, Delta Lake</td><td>—</td><td>Bronze → Silver → Gold, KPI, dashboard qualité RAG</td><td class="v2">V2</td></tr>
+</table>
+
+<h2 class="pb">3. Architecture par couches</h2>
+<p>Sept couches, de l'usage à l'analytique. Les couches 1 à 5 assurent le fonctionnement quotidien ; la couche 6 exporte uniquement des événements sélectionnés ; la couche 7 analyse la qualité et la performance.</p>
+<div class="fig"><pre class="mermaid">
+flowchart TB
+    subgraph L1[01 Présentation]
+      FE[React + TypeScript :5173]
+    end
+    subgraph L2[02 Accès / Sécurité]
+      GW[Spring Cloud Gateway :8080&lt;br/&gt;routage, CORS, JWT V2]
+    end
+    subgraph L3[03 Services métier]
+      DS[Document Service :8081]
+      SS[Search Service :8082 - V2]
+      AI[AI API FastAPI :8000]
+    end
+    subgraph L4[04 Traitement asynchrone]
+      MQ[(RabbitMQ :5672)]
+      WK[Worker Python]
+    end
+    subgraph L5[05 Persistance]
+      PG[(PostgreSQL + pgvector :5432)]
+      FS[(Volume PDF / MinIO V2)]
+    end
+    subgraph L6[06 Export analytique - V2]
+      EX[Événements JSON / Parquet]
+    end
+    subgraph L7[07 Data Lakehouse - V2]
+      DB[Databricks Bronze, Silver, Gold]
+    end
+    FE -->|HTTP REST| GW
+    GW --> DS
+    GW --> SS
+    GW --> AI
+    DS -->|document.uploaded| MQ
+    MQ --> WK
+    WK -->|indexed / failed| MQ
+    DS --> PG
+    DS --> FS
+    WK --> PG
+    WK --> FS
+    AI --> PG
+    AI -->|API| LLM[LLM externe ou local]
+    DS -.-> EX
+    EX -.-> DB
+</pre><div class="cap">Figure 1 — Architecture en 7 couches</div></div>
+
+<h3>Règles d'architecture</h3>
+<ol>
+<li>Le frontend n'accède jamais directement à la base ni au broker.</li>
+<li>Les événements d'indexation ne contiennent jamais le PDF, seulement un identifiant.</li>
+<li>Les contrôles d'accès sont appliqués avant la recherche et la génération.</li>
+<li>Le Lakehouse ne fait pas partie du chemin critique des requêtes RAG.</li>
+<li>Les versions logicielles sont vérifiées et figées au démarrage de l'implémentation.</li>
+</ol>
+
+<h2 class="pb">4. Diagrammes</h2>
+<h3>4.1 Cas d'utilisation</h3>
+<div class="fig"><pre class="mermaid">
+flowchart LR
+    U([Utilisateur]) --> UC1(Importer un PDF)
+    U --> UC2(Consulter la liste et le statut)
+    U --> UC3(Poser une question)
+    U --> UC4(Consulter les sources / pages)
+    U --> UC5(Supprimer un document)
+    A([Administrateur - V2]) --> UC6(Gérer utilisateurs et droits)
+    A --> UC7(Consulter le dashboard qualité RAG)
+    UC3 -.include.-> UC4
+</pre><div class="cap">Figure 2 — Cas d'utilisation</div></div>
+
+<h3>4.2 Séquence A — Import et indexation</h3>
+<div class="fig"><pre class="mermaid">
+sequenceDiagram
+    actor U as Utilisateur
+    participant F as React
+    participant G as Gateway
+    participant D as Document Svc
+    participant Q as RabbitMQ
+    participant W as Worker
+    participant P as pgvector
+    U->>F: choisit un PDF
+    F->>G: POST /api/documents
+    G->>D: route
+    D->>D: stocke le PDF, statut PENDING
+    D->>Q: document.uploaded {documentId}
+    D-->>F: 202 {id, PENDING}
+    Q->>W: consomme
+    W->>W: extrait, découpe, embeddings
+    W->>P: INSERT chunks + vecteurs
+    W->>Q: document.indexed / failed
+    Q->>D: met à jour READY / FAILED
+    F->>G: GET /api/documents/id (polling)
+</pre><div class="cap">Figure 3 — Cycle d'un document</div></div>
+
+<h3>4.3 Séquence B — Question RAG avec sources</h3>
+<div class="fig"><pre class="mermaid">
+sequenceDiagram
+    actor U as Utilisateur
+    participant G as Gateway
+    participant A as AI API
+    participant P as pgvector
+    participant L as LLM
+    U->>G: POST /api/chat {question}
+    G->>A: route
+    A->>A: embedding de la question
+    A->>P: top-k (filtre documents autorisés)
+    P-->>A: passages + document + page
+    A->>L: prompt + contexte
+    L-->>A: réponse
+    A-->>U: réponse + sources (ou preuve insuffisante)
+</pre><div class="cap">Figure 4 — Parcours d'une question RAG</div></div>
+<div class="box"><b>Règle :</b> ne jamais envoyer au modèle un passage non autorisé ; citer la page source ; signaler une preuve insuffisante.</div>
+
+<h3>4.4 Diagramme de classes / modèle de données</h3>
+<div class="fig"><pre class="mermaid">
+classDiagram
+    class Document {
+      UUID id
+      String title
+      String filePath
+      long size
+      DocumentStatus status
+      String error
+      Instant createdAt
+    }
+    class Chunk {
+      UUID id
+      UUID documentId
+      String content
+      int pageNumber
+      int chunkIndex
+      vector embedding
+      Instant createdAt
+    }
+    class DocumentStatus {
+      &lt;&lt;enumeration&gt;&gt;
+      PENDING
+      PROCESSING
+      READY
+      FAILED
+    }
+    Document "1" --> "*" Chunk
+    Document --> DocumentStatus
+</pre><div class="cap">Figure 5 — Modèle de données (schéma SQL : infra/postgres/init.sql)</div></div>
+
+<h3 class="pb">4.5 Déploiement (Docker Compose, développement)</h3>
+<div class="fig"><pre class="mermaid">
+flowchart TB
+    Dev([Navigateur]) --> FE[frontend :5173]
+    FE --> GW[gateway :8080]
+    GW --> DS[document-service :8081]
+    GW --> SS[search-service :8082]
+    GW --> AI[ai-service :8000]
+    DS --> PG[(postgres :5432)]
+    DS --> MQ[(rabbitmq :5672 / UI :15672)]
+    MQ --> WK[worker]
+    WK --> PG
+    AI --> PG
+    DS --- V[(volume pdfs)]
+    WK --- V
+</pre><div class="cap">Figure 6 — Déploiement</div></div>
+
+<h3>4.6 États d'un document</h3>
+<div class="fig"><pre class="mermaid">
+stateDiagram-v2
+    [*] --> PENDING: import
+    PENDING --> PROCESSING: worker démarre
+    PROCESSING --> READY: document.indexed
+    PROCESSING --> FAILED: document.failed (après reprises)
+    FAILED --> PENDING: relance manuelle
+    READY --> [*]
+</pre><div class="cap">Figure 7 — Cycle de vie du statut</div></div>
+
+<h2 class="pb">5. Plan de réalisation (8 semaines)</h2>
+<div class="fig"><pre class="mermaid">
+gantt
+    title EDIK — planning prévisionnel (dates à ajuster)
+    dateFormat  YYYY-MM-DD
+    axisFormat  S%W
+    section MVP
+    S1 Cadrage, UML        :s1, 2026-11-23, 7d
+    S2 API et base         :s2, after s1, 7d
+    S3 PDF + file          :s3, after s2, 7d
+    S4 Indexation          :s4, after s3, 7d
+    S5 RAG + sources       :s5, after s4, 7d
+    S6 Tests, Docker       :s6, after s5, 7d
+    section Extensions
+    S7 Lakehouse V2        :s7, after s6, 7d
+    S8 Rapport et démo     :s8, after s7, 7d
+</pre><div class="cap">Figure 8 — Diagramme de Gantt prévisionnel</div></div>
+
+<table>
+<tr><th>Sprint</th><th>À construire</th><th>Backlog GitHub</th></tr>
+<tr><td>S1</td><td>Cadrage, UML, chapitre 1 (existant, méthodologie, planning)</td><td>T1, T5</td></tr>
+<tr><td>S2</td><td>API Document Service, base, liste + import côté UI</td><td>US1, US2</td></tr>
+<tr><td>S3</td><td>Stockage PDF, publication <code>document.uploaded</code>, DLQ</td><td>US3</td></tr>
+<tr><td>S4</td><td>Worker : extraction par page, chunking, embeddings, statuts, reprises</td><td>US4, US5, US6</td></tr>
+<tr><td>S5</td><td>RAG : question, sources, preuve insuffisante, chat UI</td><td>US7, US8, US9, US10</td></tr>
+<tr><td>S6</td><td>Docker Compose complet, tests, OpenAPI</td><td>T2, T3, T4</td></tr>
+<tr><td>S7</td><td>Extensions : Keycloak/ACL, Search Service, export, Databricks, dashboard</td><td>US11–US15</td></tr>
+<tr><td>S8</td><td>Rapport final et démonstration</td><td>T6</td></tr>
+</table>
+
+<h2>6. Critères d'acceptation du MVP</h2>
+<ul>
+<li>Un PDF texte s'importe ; le statut progresse de PENDING à READY.</li>
+<li>Le document est segmenté et indexé.</li>
+<li>Une question retourne une réponse liée à des passages autorisés ; les pages sources sont visibles.</li>
+<li>Un échec est explicite et récupérable.</li>
+</ul>
+<h3>Livrables académiques</h3>
+<p>Cahier des charges ; diagramme d'architecture par couches ; diagrammes de séquence ; modèle de données ; dépôt Git ; Docker Compose ; code des services ; documentation OpenAPI ; jeux d'essai ; rapport de tests ; démonstration.</p>
+
+<h2>7. Plan du rapport (consignes du professeur)</h2>
+<table>
+<tr><th>Chapitre</th><th>Contenu</th></tr>
+<tr><td>Ch1 §1</td><td>Analyse de l'existant : solutions existantes (défauts, coût, avis, IA), benchmark, solution améliorée</td></tr>
+<tr><td>Ch1 §2</td><td>Méthodologie : Agile / Scrum / Kanban, justification du choix</td></tr>
+<tr><td>Ch1 §3</td><td>Planning prévisionnel, sprints, planning réel, justification des écarts (Gantt)</td></tr>
+<tr><td>Ch2</td><td>Analyse des besoins en UML : cas d'utilisation, séquences, classes</td></tr>
+</table>
+
+<h2>8. Indicateurs à démontrer (V2)</h2>
+<p>Temps médian d'indexation · taux de documents en échec · latence p95 des réponses RAG · Recall@k sur un jeu d'essai annoté · comparaison de tailles de chunks.</p>
+
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad:false, theme:"neutral", securityLevel:"loose" });
+const nodes=[...document.querySelectorAll("pre.mermaid")];
+let i=0;
+for (const n of nodes){
+  const {svg}=await mermaid.render("d"+(i++), n.textContent);
+  const d=document.createElement("div"); d.innerHTML=svg; n.replaceWith(d);
+}
+document.body.setAttribute("data-done","1");
+</script>
+</body></html>
