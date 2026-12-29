@@ -25,3 +25,4 @@ CREATE TABLE IF NOT EXISTS chunks (
 CREATE INDEX IF NOT EXISTS chunks_embedding_idx
   ON chunks USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS chunks_document_idx ON chunks(document_id);
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS owner_id TEXT;

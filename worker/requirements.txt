@@ -1,5 +1,0 @@
-pika
-pymupdf
-psycopg[binary]
-pgvector
-sentence-transformers

@@ -18,3 +18,4 @@ edik:
   storage-dir: ${STORAGE_DIR:./storage/pdfs}
 management:
   endpoints.web.exposure.include: health
+spring.servlet.multipart.max-request-size: 51MB
