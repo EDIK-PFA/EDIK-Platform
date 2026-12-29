@@ -5,6 +5,7 @@ from uuid import UUID
 
 import pika
 
+from .embeddings import EmbeddingUnavailable
 from .pipeline import connect, ingest
 
 QUEUE = "document.uploaded"
@@ -21,6 +22,8 @@ def consume(channel, method, props, body):
             ingest(document_id)
             channel.basic_ack(method.delivery_tag)
             return
+        except EmbeddingUnavailable:
+            raise  # not acknowledged: RabbitMQ delivers it again once we reconnect
         except Exception:
             logging.exception("Indexing failed for %s", document_id)
             time.sleep(2 ** attempt)

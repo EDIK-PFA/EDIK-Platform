@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS chunks (
   content      TEXT NOT NULL,
   page_number  INT NOT NULL,
   chunk_index  INT NOT NULL,
-  embedding    vector(384) NOT NULL,   -- all-MiniLM-L6-v2 = 384 dims
+  embedding    vector(1024) NOT NULL,  -- bge-m3; python -m app.reindex adapts it to another model
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (document_id, chunk_index)    -- idempotent re-indexing
 );

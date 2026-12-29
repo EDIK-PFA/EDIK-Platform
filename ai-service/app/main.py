@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 from .pipeline import search
 from .ingestion import listen
+from .errors import HANDLERS
 
 
 @asynccontextmanager
@@ -22,7 +23,7 @@ async def lifespan(app):
         listener.join(timeout=10)
 
 
-app = FastAPI(title="EDIK AI Service", lifespan=lifespan)
+app = FastAPI(title="EDIK AI Service", lifespan=lifespan, exception_handlers=HANDLERS)
 
 
 class ChatRequest(BaseModel):

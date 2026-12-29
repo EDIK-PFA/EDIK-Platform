@@ -43,7 +43,7 @@ sequenceDiagram
     G-->>F: Actualiser la bibliothèque
 ```
 
-**ETL** — Dans [pipeline.py](ai-service/app/pipeline.py), `extract` lit chaque page avec PyMuPDF, normalise les espaces et découpe le texte en passages de 150 mots maximum avec 30 mots de recouvrement. `embed` produit un vecteur MiniLM de 384 dimensions par passage. `ingest` écrit le texte, la page, l'ordre, l'identifiant du document et le vecteur dans `chunks`. Un document déjà READY est ignoré en cas de nouvelle livraison.
+**ETL** — Dans [pipeline.py](ai-service/app/pipeline.py), `extract` lit chaque page avec PyMuPDF, normalise les espaces et découpe le texte en passages de 150 mots maximum avec 30 mots de recouvrement. `embed` ([embeddings.py](ai-service/app/embeddings.py)) demande à `bge-m3`, un modèle multilingue, un vecteur de 1024 dimensions par passage. `ingest` écrit le texte, la page, l'ordre, l'identifiant du document et le vecteur dans `chunks`. Un document déjà READY est ignoré en cas de nouvelle livraison.
 
 ## 2. De la question aux pages sources
 
@@ -58,7 +58,7 @@ sequenceDiagram
     U->>F: Poser une question
     F->>G: POST /api/chat (question, JWT)
     G->>A: Question et identité vérifiée
-    A->>A: Calculer le vecteur de la question avec le même MiniLM
+    A->>A: Calculer le vecteur de la question avec le même modèle (bge-m3)
     A->>P: Filtrer par propriétaire et statut READY, puis classer par similarité cosinus
     P-->>A: Meilleurs passages avec titre, page et score
     A->>A: Écarter les scores inférieurs à 0,35
@@ -82,6 +82,25 @@ Exemple de requête sur `POST /api/chat` avec un jeton Bearer Keycloak
 ```
 
 La recherche utilise 5 passages par défaut, entre 1 et 10. Le seuil de 0,35 (`MIN_SCORE`) et la qualité de la recherche sont mesurés dans [l'évaluation](ai-service/evaluation/README.md). Le vecteur de la question sert uniquement à la recherche.
+
+## Modèle d'embedding
+
+La recherche utilise `bge-m3` par une API compatible OpenAI, fournie par défaut par [Ollama](https://ollama.com) sur la machine. Ollama doit donc être lancé pour indexer un document ou poser une question. Télécharger le modèle une fois (1,2 Go) :
+
+```bash
+ollama pull bge-m3
+```
+
+Réglages dans `.env` : `EMBEDDING_BASE_URL`, `EMBEDDING_API_KEY` et `EMBEDDING_MODEL`. Si l'AI Service est lancé sans Docker, utiliser `http://localhost:11434/v1`. Si Ollama est arrêté, les documents restent en PROCESSING jusqu'à son retour et une question renvoie une erreur 503.
+
+**Mise à jour d'une installation existante, ou changement de modèle :** adapter ces trois réglages dans `.env`, puis recalculer les vecteurs. Les PDF ne sont pas à renvoyer. En cas d'échec, les anciens vecteurs sont conservés.
+
+```bash
+docker compose up -d --build ai-service
+docker compose exec ai-service python -m app.reindex
+```
+
+Confidentialité : avec un service d'embedding en ligne, le texte complet des documents lui est envoyé.
 
 ## Démarrage local sous Windows
 
