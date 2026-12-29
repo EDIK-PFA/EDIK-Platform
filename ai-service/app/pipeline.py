@@ -6,6 +6,10 @@ import psycopg
 import pymupdf
 
 
+# Passages scoring lower are not considered evidence. Checked in evaluation/README.md.
+MIN_SCORE = float(os.getenv("MIN_SCORE", "0.35"))
+
+
 def connect():
     return psycopg.connect(host=os.getenv("DB_HOST", "localhost"),
                            dbname=os.environ["POSTGRES_DB"],
@@ -70,4 +74,4 @@ def search(owner, question, limit):
             FROM owned ORDER BY score DESC LIMIT %s
         """, (owner, vector, limit)).fetchall()
     return [dict(documentId=id, title=title, page=page, content=text, score=score)
-            for id, title, page, text, score in rows if score >= 0.25]
+            for id, title, page, text, score in rows if score >= MIN_SCORE]

@@ -1,0 +1,12 @@
+Manuel du support client - Société Atlas Conseil (document fictif)
+1. Horaires et canaux
+Le support est ouvert du lundi au vendredi de 8 h 30 à 18 h 30, et le samedi de 9 heures à 13 heures. Les clients peuvent écrire par courriel, utiliser la messagerie du site ou téléphoner. Une astreinte assure le traitement des urgences la nuit et le dimanche, uniquement pour les clients ayant souscrit le contrat Premium. Chaque demande reçoit un numéro de ticket composé de l'année et de six chiffres. Les conversations téléphoniques sont enregistrées après information du client et conservées pendant 6 mois, à des fins de formation et de preuve.
+=====
+2. Priorités et délais
+Les tickets sont classés selon leur priorité. La priorité P1 désigne un service totalement indisponible : la première réponse est donnée en 30 minutes et la résolution est visée en 4 heures. La priorité P2 correspond à une fonction importante dégradée, avec une réponse en 2 heures et une résolution en 1 jour ouvré. La priorité P3 regroupe les questions et les défauts mineurs, avec une réponse en 1 jour ouvré et une résolution en 5 jours ouvrés. Si le délai de résolution est dépassé, le ticket est transmis au responsable d'astreinte. Le client peut demander un reclassement en expliquant l'impact sur son activité.
+=====
+3. Réclamations et remboursements
+Une réclamation est enregistrée séparément du ticket technique et reçoit une réponse écrite sous 10 jours ouvrés. Si le service est resté indisponible plus de 8 heures au cours d'un mois, le client obtient un avoir égal à 15 % de l'abonnement mensuel. Un remboursement complet est possible pendant les 30 jours qui suivent la souscription. Les demandes de geste commercial supérieures à 2 000 dirhams sont décidées par le responsable du service client. Le client insatisfait de la réponse peut s'adresser au médiateur, dont les coordonnées figurent sur chaque facture.
+=====
+4. Qualité du service
+Une enquête de satisfaction est envoyée 24 heures après la clôture d'un ticket. L'objectif est une note moyenne d'au moins 4,2 sur 5. Les tickets notés 1 ou 2 sont relus par un superviseur, qui rappelle le client sous 3 jours. Le taux de résolution au premier contact doit dépasser 65 %. Les agents suivent une formation initiale de deux semaines, puis une mise à jour de deux heures chaque trimestre. Les réponses types sont rangées dans la base de connaissances, dont chaque article est vérifié tous les six mois. Le code ERR-5031 signale une passerelle de paiement indisponible et doit être traité comme une priorité P1.
