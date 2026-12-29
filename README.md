@@ -1,6 +1,6 @@
 # EDIK Platform
 
-EDIK recherche des passages dans les PDF privés d'un utilisateur et indique les pages sources. Sans clé LLM, la réponse affiche les extraits. Avec une clé, la question et les passages sélectionnés sont envoyés au fournisseur configuré.
+EDIK recherche des passages dans les PDF privés d'un utilisateur et indique les pages sources. Sans clé LLM, la réponse affiche les extraits. Avec une clé, la question et les passages sélectionnés sont envoyés au fournisseur configuré. Par défaut, ce fournisseur est Ollama, en local.
 
 React (5173) utilise Keycloak (9090) avec le flux code et PKCE. La Gateway (8080) valide le JWT et remplace `X-User-Id` par le sujet du jeton. Document Service (8081) gère les fichiers et les métadonnées. AI Service (8000) démarre son [consommateur RabbitMQ](ai-service/app/ingestion.py) dans un fil dédié au lancement de FastAPI. L'API et l'ingestion partagent le modèle dans un seul processus.
 
@@ -64,10 +64,15 @@ sequenceDiagram
     A->>A: Écarter les scores inférieurs à 0,25
     alt Aucun passage retenu
         A-->>G: insufficient_evidence = true
-    else Clé LLM configurée
+    else LLM configuré
         A->>L: Question et extraits numérotés
-        L-->>A: Réponse avec citations
-        A-->>G: Réponse et sources
+        Note over A,L: En cas d'échec, essai du LLM de secours
+        alt Un LLM a répondu
+            L-->>A: Réponse avec citations
+            A-->>G: Réponse, modèle utilisé et sources
+        else Tous les LLM en échec
+            A-->>G: Extraits et sources (mode unavailable)
+        end
     else Sans clé LLM
         A-->>G: Extraits et sources
     end
@@ -82,6 +87,31 @@ Exemple de requête sur `POST /api/chat` avec un jeton Bearer Keycloak
 ```
 
 La recherche utilise 5 passages par défaut, entre 1 et 10. Le seuil de 0,25 est expérimental. Le vecteur de la question sert uniquement à la recherche.
+
+## LLM local et secours
+
+[llm.py](ai-service/app/llm.py) accepte toute API compatible OpenAI. Le LLM principal est défini par `LLM_BASE_URL`, `LLM_API_KEY` et `LLM_MODEL`. Le LLM de secours, facultatif, utilise les mêmes noms avec le préfixe `LLM_FALLBACK_`. Une clé vide désactive un fournisseur. Ollama ne vérifie pas la clé, mais elle doit être renseignée (par exemple `ollama`).
+
+Pour le LLM local, installer [Ollama](https://ollama.com), puis télécharger le modèle (environ 1 Go).
+
+```bash
+ollama pull qwen2.5:1.5b
+```
+
+Depuis Docker, l'adresse est `http://host.docker.internal:11434/v1`. Pour un service lancé directement sur la machine, utiliser `http://localhost:11434/v1`.
+
+`qwen2.5:1.5b` est rapide, mais cite rarement les numéros d'extraits dans le texte. Les pages sources restent affichées sous la réponse.
+
+Le champ `mode` de la réponse indique ce qui s'est passé.
+
+| `mode` | Signification |
+|---|---|
+| `primary` | Le LLM principal a répondu |
+| `fallback` | Le LLM de secours a répondu |
+| `unavailable` | Tous les LLM configurés ont échoué, seuls les passages sont renvoyés |
+| `excerpts` | Aucun LLM n'a été utilisé (aucun configuré ou aucun passage trouvé) |
+
+Confidentialité : si l'un des deux fournisseurs est en ligne, la question et les passages peuvent lui être envoyés. Pour que rien ne quitte la machine, configurer uniquement Ollama.
 
 ## Démarrage local sous Windows
 

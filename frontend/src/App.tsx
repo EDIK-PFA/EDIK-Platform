@@ -3,7 +3,7 @@ import type Keycloak from "keycloak-js";
 import "./style.css";
 
 type DocumentRow = {id:string, title:string, status:string, error?:string};
-type Result = {answer?:string, sources:{title:string, page:number, content:string}[]};
+type Result = {answer?:string, mode:string, model?:string, sources:{title:string, page:number, content:string}[]};
 
 export default function App({auth}: {auth:Keycloak}) {
   const [docs, setDocs] = useState<DocumentRow[]>([]);
@@ -63,6 +63,8 @@ export default function App({auth}: {auth:Keycloak}) {
       </form>
       {busy && <p role="status">Working…</p>}
       {result && <><p>{result.answer || (result.sources.length ? "Matching passages" : "No matching passages.")}</p>
+        {result.answer && <small>Answered by {result.model}{result.mode==="fallback" && " (backup model)"}</small>}
+        {result.mode==="unavailable" && <p role="status">The language models are unavailable. Showing the matching passages only.</p>}
         {result.sources.map((s,i) => <article key={i}><strong>[{i+1}] {s.title} · p. {s.page}</strong><p>{s.content}</p></article>)}</>}
     </section>
     <h2>My documents</h2>
