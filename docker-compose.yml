@@ -46,6 +46,8 @@ services:
   ai-service:
     build: ./ai-service
     restart: on-failure
+    # Reach Ollama running on the host (needed on Linux, built in on Mac and Windows)
+    extra_hosts: ["host.docker.internal:host-gateway"]
     env_file: .env
     environment:
       DB_HOST: postgres

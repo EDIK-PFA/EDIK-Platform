@@ -1,9 +1,10 @@
 import os
-from functools import lru_cache
 from pathlib import Path
 
 import psycopg
 import pymupdf
+
+from .embeddings import embed
 
 
 # Passages scoring lower are not considered evidence. Checked in evaluation/README.md.
@@ -15,19 +16,6 @@ def connect():
                            dbname=os.environ["POSTGRES_DB"],
                            user=os.environ["POSTGRES_USER"],
                            password=os.environ["POSTGRES_PASSWORD"])
-
-
-@lru_cache(maxsize=1)
-def model():
-    from fastembed import TextEmbedding
-    return TextEmbedding(os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2"))
-
-
-def embed(texts):
-    for vector in model().embed(texts):
-        if len(vector) != 384:
-            raise ValueError("Expected vector(384)")
-        yield str(vector.tolist())
 
 
 def extract(path):

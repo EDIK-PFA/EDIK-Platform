@@ -39,7 +39,7 @@ sequenceDiagram
     G-->>F: Actualiser la bibliothèque
 ```
 
-**ETL** — Dans [pipeline.py](../../ai-service/app/pipeline.py), `extract` lit chaque page avec PyMuPDF, normalise les espaces et découpe le texte en passages de 150 mots maximum avec 30 mots de recouvrement. `embed` produit un vecteur MiniLM de 384 dimensions par passage. `ingest` écrit le texte, la page, l'ordre, l'identifiant du document et le vecteur dans `chunks`. Un document déjà READY est ignoré en cas de nouvelle livraison.
+**ETL** — Dans [pipeline.py](../../ai-service/app/pipeline.py), `extract` lit chaque page avec PyMuPDF, normalise les espaces et découpe le texte en passages de 150 mots maximum avec 30 mots de recouvrement. `embed` ([embeddings.py](../../ai-service/app/embeddings.py)) demande à `bge-m3`, un modèle multilingue, un vecteur de 1024 dimensions par passage. `ingest` écrit le texte, la page, l'ordre, l'identifiant du document et le vecteur dans `chunks`. Un document déjà READY est ignoré en cas de nouvelle livraison.
 
 ## 2. De la question aux pages sources
 
@@ -54,7 +54,7 @@ sequenceDiagram
     U->>F: Poser une question
     F->>G: POST /api/chat (question, JWT)
     G->>A: Question et identité vérifiée
-    A->>A: Calculer le vecteur de la question avec le même MiniLM
+    A->>A: Calculer le vecteur de la question avec le même modèle (bge-m3)
     A->>P: Filtrer par propriétaire et statut READY, puis classer par similarité cosinus
     P-->>A: Meilleurs passages avec titre, page et score
     A->>A: Écarter les scores inférieurs à 0,25

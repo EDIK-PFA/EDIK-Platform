@@ -21,30 +21,40 @@ Les documents sont indexés sous un propriétaire temporaire, puis supprimés. A
 - **Recall@k** : part des questions dont la bonne page est dans les k premiers résultats.
 - **MRR** : moyenne de 1/rang. Vaut 1 si la bonne page est toujours première.
 
-## Référence du 29/12/2026
-Modèle `all-MiniLM-L6-v2`, passages de 150 mots, recouvrement de 30.
+## Résultats du 29/12/2026
+Passages de 150 mots, recouvrement de 30. Avant : `all-MiniLM-L6-v2` (384 dimensions). Après : `bge-m3` (1024 dimensions).
 
-| Questions | Nombre | Recall@1 | Recall@3 | Recall@5 | MRR |
-|---|---|---|---|---|---|
-| toutes | 24 | 58 % | 71 % | 79 % | 0,68 |
-| directe | 8 | 75 % | 88 % | 100 % | 0,82 |
-| reformulée | 10 | 30 % | 40 % | 50 % | 0,42 |
-| code ou sigle | 6 | 83 % | 100 % | 100 % | 0,92 |
+| Questions | Nombre | Recall@1 avant | Recall@1 après | Recall@5 avant | Recall@5 après | MRR avant | MRR après |
+|---|---|---|---|---|---|---|---|
+| toutes | 24 | 58 % | **88 %** | 79 % | **100 %** | 0,68 | **0,94** |
+| directe | 8 | 75 % | 100 % | 100 % | 100 % | 0,82 | 1,00 |
+| reformulée | 10 | 30 % | **80 %** | 50 % | **100 %** | 0,42 | **0,90** |
+| code ou sigle | 6 | 83 % | 83 % | 100 % | 100 % | 0,92 | 0,92 |
 
-Temps de recherche : médiane 17 ms, maximum 27 ms (MacBook M2, Docker).
+Temps de recherche médian : 17 ms avant, 61 ms après (MacBook M2, Ollama hors de Docker).
 
-**Constat :** la recherche trouve les mots proches de ceux du document, mais échoue une fois sur deux quand la question est reformulée. Le modèle a surtout été entraîné sur de l'anglais.
+### Choix du modèle
+Deux modèles multilingues plus légers, utilisables sans Ollama, ont été essayés sur les mêmes questions (similarité calculée hors de l'application) :
+
+| Modèle | Dimensions | Recall@1 | Recall@5 | Codes et sigles, Recall@1 |
+|---|---|---|---|---|
+| paraphrase-multilingual-MiniLM-L12-v2 | 384 | 54 % | 88 % | 33 % |
+| paraphrase-multilingual-mpnet-base-v2 | 768 | 75 % | 96 % | 67 % |
+| **bge-m3 (retenu)** | 1024 | **88 %** | **100 %** | **83 %** |
+
+`bge-m3` est retenu pour sa qualité. En contrepartie, la recherche dépend d'Ollama.
 
 ## Seuil de pertinence
+Mesuré avec `bge-m3` :
 
 | Seuil | Bonne page gardée (top 5) | Questions sans réponse écartées |
 |---|---|---|
-| 0,25 (ancien) | 19/24 | 0/6 |
-| **0,35 (retenu)** | 19/24 | 1/6 |
-| 0,40 | 19/24 | 2/6 |
-| 0,45 | 16/24 | 3/6 |
+| 0,25 | 24/24 | 1/6 |
+| **0,35 (retenu)** | 24/24 | 2/6 |
+| 0,40 | 23/24 | 3/6 |
+| 0,50 | 18/24 | 5/6 |
 
-L'ancien seuil n'écartait aucune question sans réponse. 0,35 ne perd aucune bonne page et garde une marge : dès 0,45, trois bonnes pages disparaissent. Le seuil seul ne suffit pas : il est complété par la consigne donnée au LLM de dire quand la réponse manque. Il se règle avec `MIN_SCORE` et doit être mesuré à nouveau à chaque changement de modèle.
+0,35 est le plus haut seuil testé qui ne perd aucune bonne page. Les questions proches du sujet mais sans réponse passent encore : le LLM doit dire quand la réponse manque. Le seuil se règle avec `MIN_SCORE` et doit être mesuré à nouveau à chaque changement de modèle.
 
 ## Limites
 - Corpus petit (16 passages) et fictif : les scores seraient sans doute plus bas sur un grand nombre de documents.
