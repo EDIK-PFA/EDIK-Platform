@@ -4,6 +4,41 @@ EDIK recherche des passages dans les PDF privés d'un utilisateur et indique les
 
 React (5173) utilise Keycloak (9090) avec le flux code et PKCE. La Gateway (8080) valide le JWT et remplace `X-User-Id` par le sujet du jeton. Document Service (8081) gère les fichiers et les métadonnées. AI Service (8000) démarre son [consommateur RabbitMQ](ai-service/app/ingestion.py) dans un fil dédié au lancement de FastAPI. L'API et l'ingestion partagent le modèle dans un seul processus.
 
+## Démarrage avec Docker (Mac, Linux, Windows)
+
+Prérequis : Docker avec Compose, et environ 4 Go de mémoire pour Docker.
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Ouvrir http://localhost:5173 lorsque le service `frontend` est démarré, puis créer un compte. Le premier démarrage construit les images et peut durer plusieurs minutes. Au premier document, le modèle d'embedding est téléchargé puis conservé dans le volume `models`.
+
+| Adresse | Service |
+|---|---|
+| http://localhost:5173 | Application. nginx transmet `/api` à la Gateway |
+| http://localhost:8080 | Gateway, port modifiable avec `GATEWAY_PORT` |
+| localhost:5432 | PostgreSQL, port modifiable avec `POSTGRES_PORT` |
+| http://localhost:9090 | Keycloak |
+| http://localhost:15672 | Interface RabbitMQ |
+
+Si un port est déjà utilisé, modifier `GATEWAY_PORT` ou `POSTGRES_PORT` dans `.env`. Les ports 5173 et 9090 sont fixes, car ils font partie de la configuration de connexion Keycloak.
+
+```bash
+docker compose ps        # état de santé de chaque service
+docker compose down      # arrêter en conservant les données
+docker compose down -v   # arrêter et supprimer toutes les données
+```
+
+Pour modifier l'interface avec rechargement automatique, arrêter le conteneur `frontend` et lancer Vite. Il utilise `GATEWAY_PORT` du fichier `.env`.
+
+```bash
+docker compose stop frontend
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
 ## 1. Du dépôt du PDF à pgvector
 
 ```mermaid

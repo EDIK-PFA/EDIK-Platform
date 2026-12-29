@@ -16,7 +16,7 @@ export default function App({auth}: {auth:Keycloak}) {
     await auth.updateToken(30);
     const headers = new Headers(init.headers);
     headers.set("Authorization", "Bearer " + auth.token);
-    const res = await fetch("http://localhost:8080/api/" + path, {...init, headers});
+    const res = await fetch("/api/" + path, {...init, headers});
     if (res.status === 401) await auth.login();
     if (!res.ok) throw Error("Request failed (" + res.status + ")");
     return res.json();
