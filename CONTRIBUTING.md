@@ -2,7 +2,7 @@
 
 Équipe : 2 développeurs. Product Owner : l'encadrant. Scrum Master : tournant à chaque sprint.
 
-**Board :** GitHub Project « EDIK — Scrum Board » (colonnes Product Backlog → Sprint Backlog → In Progress → In Review → Done).
+**Board :** [EDIK — Scrum Board](https://github.com/orgs/EDIK-PFA/projects/1) (colonnes Product Backlog → Sprint Backlog → In Progress → In Review → Done).
 
 ## Sprints (1 semaine, lundi → dimanche)
 | Sprint | Objectif | Dates |
@@ -27,7 +27,7 @@ Les labels `S1`…`S8` indiquent le sprint **prévu** ; le champ *Sprint* du boa
 | Développeur | Périmètre principal |
 |---|---|
 | Yassine | Java / Spring : document-service, upload, liste, événements, statut, suppression, OpenAPI |
-| Zakaria | Python / IA : gateway, worker (extraction, chunks, embeddings), ai-service (RAG), chat UI, Docker |
+| Zakaria | Python / IA : gateway, ai-service (ingestion, embeddings, RAG), chat UI, Docker |
 
 Chacun prend en charge la partie frontend de ses stories. Tests, UML et rapport sont partagés.
 **Contrats à figer d'abord :** API REST (OpenAPI), événement `document.uploaded` (`documentId` uniquement), schéma SQL (`infra/postgres/init.sql`).
@@ -38,6 +38,13 @@ Chacun prend en charge la partie frontend de ses stories. Tests, UML et rapport 
 3. Ouvrir une PR avec `Closes #<n>` → l'issue passe en *In Review*.
 4. L'autre développeur relit et approuve ; la CI doit être verte.
 5. Merge (squash) dans `main` → *Done*.
+
+## Intégration continue
+À chaque PR et à chaque push sur `main`, [ci.yml](.github/workflows/ci.yml) lance :
+- `java` : compilation et tests des trois services Spring ;
+- `python` : tests de `ai-service` ;
+- `frontend` : vérification TypeScript et build ;
+- `compose` : validation de `docker-compose.yml` avec `.env.example`.
 
 ## Definition of Ready
 Story rédigée « En tant que… je veux… afin de… », critères d'acceptation testables, estimée, dépendances connues.
